@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>老虎歡樂世界抽獎牆</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+
+    min-height:100vh;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    font-family:"Microsoft JhengHei";
+
+    background:
+    repeating-linear-gradient(
+        45deg,
+        #1a1a1a 0px,
+        #1a1a1a 20px,
+        #ff8c00 20px,
+        #ff8c00 40px
+    );
+}
+
+.container{
+
+    width:1200px;
+
+    padding:25px;
+
+    border-radius:25px;
+
+    background:
+    linear-gradient(
+        180deg,
+        #ffb300,
+        #ff7b00
+    );
+
+    border:6px solid #ffd700;
+
+    box-shadow:
+    0 0 30px gold,
+    0 0 60px rgba(255,215,0,.5),
+    inset 0 0 30px rgba(255,255,255,.3);
+}
+
+.title{
+
+    text-align:center;
+
+    font-size:48px;
+
+    font-weight:bold;
+
+    color:white;
+
+    margin-bottom:25px;
+
+    text-shadow:
+    0 0 10px gold,
+    0 0 20px gold;
+}
+
+.prize-wall{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(6,1fr);
+
+    gap:12px;
+}
+
+.prize{
+
+    height:130px;
+
+    background:white;
+
+    border-radius:15px;
+
+    overflow:hidden;
+
+    position:relative;
+
+    border:4px solid transparent;
+
+    transition:.15s;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.prize img{
+
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.prize span{
+
+    position:absolute;
+
+    left:0;
+    right:0;
+    bottom:0;
+
+    padding:5px;
+
+    background:rgba(0,0,0,.7);
+
+    color:white;
+
+    text-align:center;
+
+    font-size:14px;
+}
+
+.prize.active{
+
+    transform:scale(1.08);
+
+    border:4px solid #ffff00;
+
+    box-shadow:
+    0 0 20px yellow,
+    0 0 40px gold,
+    0 0 60px orange;
+}
+
+.control{
+
+    text-align:center;
+
+    margin-top:25px;
+}
+
+button{
+
+    padding:15px 40px;
+
+    border:none;
+
+    border-radius:15px;
+
+    background:
+    linear-gradient(
+        180deg,
+        #ffd700,
+        #ff9800
+    );
+
+    color:#4a2200;
+
+    font-size:24px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    box-shadow:
+    0 0 15px gold;
+}
+
+button:hover{
+
+    transform:scale(1.05);
+}
+
+.overlay{
+
+    position:fixed;
+
+    inset:0;
+
+    display:none;
+
+    justify-content:center;
+    align-items:center;
+
+    background:rgba(0,0,0,.85);
+
+    z-index:999;
+}
+
+.result{
+
+    width:500px;
+
+    background:white;
+
+    border-radius:20px;
+
+    padding:30px;
+
+    text-align:center;
+
+    border:5px solid gold;
+}
+
+.result img{
+
+    width:250px;
+    height:250px;
+
+    object-fit:cover;
+
+    border-radius:15px;
+
+    margin-bottom:15px;
+}
+
+.result h2{
+
+    color:#ff7b00;
+
+    margin-bottom:15px;
+}
+
+.result h3{
+
+    color:#333;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="title">
+        🐯 老虎歡樂世界抽獎牆 🐯
+    </div>
+
+    <div class="prize-wall" id="wall"></div>
+
+    <div class="control">
+
+        <button id="spinBtn"
+        onclick="startSpin()">
+
+        老虎歡樂世界抽獎
+
+        </button>
+
+    </div>
+
+</div>
+
+<div class="overlay" id="overlay">
+
+    <div class="result">
+
+        <h2>
+        🏆 老虎歡樂世界抽獎 🏆
+        </h2>
+
+        <img id="resultImg">
+
+        <h3 id="resultName"></h3>
+
+        <br>
+
+        <button onclick="closeResult()">
+        關閉
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const prizes = [
+
+{name:"iPhone",img:"https://picsum.photos/300?1"},
+{name:"Switch",img:"https://picsum.photos/300?2"},
+{name:"平板",img:"https://picsum.photos/300?3"},
+{name:"耳機",img:"https://picsum.photos/300?4"},
+{name:"藍芽喇叭",img:"https://picsum.photos/300?5"},
+{name:"行動電源",img:"https://picsum.photos/300?6"},
+{name:"SSD",img:"https://picsum.photos/300?7"},
+{name:"保溫瓶",img:"https://picsum.photos/300?8"},
+{name:"鍵盤",img:"https://picsum.photos/300?9"},
+{name:"滑鼠",img:"https://picsum.photos/300?10"},
+{name:"飲料券",img:"https://picsum.photos/300?11"},
+{name:"神秘獎",img:"https://picsum.photos/300?12"}
+
+];
+
+const wall =
+document.getElementById("wall");
+
+prizes.forEach((prize,index)=>{
+
+wall.innerHTML += `
+<div class="prize" data-index="${index}">
+<img src="${prize.img}">
+<span>${prize.name}</span>
+</div>
+`;
+
+});
+
+let currentIndex = -1;
+
+function randomIndex(){
+
+let next;
+
+do{
+
+next =
+Math.floor(
+Math.random()*prizes.length
+);
+
+}
+while(next===currentIndex);
+
+currentIndex=next;
+
+return next;
+}
+
+function startSpin(){
+
+const btn =
+document.getElementById("spinBtn");
+
+btn.disabled = true;
+
+const cells =
+document.querySelectorAll(".prize");
+
+const winner =
+Math.floor(
+Math.random()*prizes.length
+);
+
+let delay = 80;
+
+let totalSteps = 40;
+
+function flash(step){
+
+cells.forEach(cell=>
+cell.classList.remove("active"));
+
+let target;
+
+if(step < totalSteps){
+
+target = randomIndex();
+
+}
+else{
+
+target = winner;
+
+}
+
+cells[target]
+.classList.add("active");
+
+if(step < totalSteps){
+
+if(step > 25){
+
+delay += 20;
+
+}
+
+setTimeout(
+()=>flash(step+1),
+delay
+);
+
+}
+else{
+
+showResult(winner);
+
+btn.disabled = false;
+
+}
+
+}
+
+flash(0);
+}
+
+function showResult(index){
+
+document.getElementById("resultImg").src =
+prizes[index].img;
+
+document.getElementById("resultName").innerText =
+prizes[index].name;
+
+document.getElementById("overlay").style.display =
+"flex";
+}
+
+function closeResult(){
+
+document.getElementById("overlay").style.display =
+"none";
+}
+
+</script>
+
+</body>
+</html>
